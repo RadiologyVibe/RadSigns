@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RadSigns — Classic Radiology Signs</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+    .navbar { background: linear-gradient(135deg, #1a3a5c 0%, #2c7be5 100%); }
+    .sidebar { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); position: sticky; top: 80px; }
+    .sign-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); transition: transform .18s, box-shadow .18s; cursor: pointer; overflow: hidden; }
+    .sign-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(44,123,229,0.15); }
+    .sign-card .card-body { padding: 16px; }
+    .sign-svg-wrap { background: #f8faff; display: flex; align-items: center; justify-content: center; height: 160px; border-bottom: 1px solid #e8eef7; }
+    .sign-svg-wrap svg { max-height: 140px; max-width: 100%; }
+    .modality-badge { font-size: 0.72rem; font-weight: 600; letter-spacing: .04em; border-radius: 6px; padding: 3px 10px; }
+    .badge-CXR { background: #e3f0ff; color: #1a5dc8; }
+    .badge-CT { background: #fff3e0; color: #b45309; }
+    .badge-MRI { background: #f0fff4; color: #166534; }
+    .badge-XR { background: #fdf4ff; color: #7e22ce; }
+    .badge-Fluoro { background: #fff0f6; color: #be185d; }
+    .badge-US { background: #f0fffe; color: #0e7490; }
+    .system-pill { font-size: 0.68rem; background: #f1f5f9; color: #64748b; border-radius: 20px; padding: 2px 10px; }
+    .filter-btn { border-radius: 20px; font-size: 0.78rem; border: 1.5px solid #d1d9e6; color: #4a5568; padding: 4px 14px; transition: all .15s; }
+    .filter-btn.active { background: #2c7be5; color: #fff; border-color: #2c7be5; }
+    .quiz-banner { background: linear-gradient(135deg, #1a3a5c, #2c7be5); color: #fff; border-radius: 12px; padding: 20px 24px; }
+    #quizModal .option-btn { width: 100%; text-align: left; border-radius: 8px; padding: 12px 16px; border: 2px solid #e2e8f0; background: #fff; color: #1e293b; margin-bottom: 8px; transition: all .15s; }
+    #quizModal .option-btn:hover { border-color: #2c7be5; background: #f0f7ff; }
+    #quizModal .option-btn.correct { border-color: #00d97e; background: #f0fff8; color: #166534; }
+    #quizModal .option-btn.wrong { border-color: #e63757; background: #fff0f3; color: #9f1239; }
+    .pearl-box { background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 0 8px 8px 0; padding: 12px 16px; font-size: 0.9rem; }
+    .ddx-item { background: #f8faff; border-radius: 6px; padding: 4px 12px; margin-bottom: 4px; font-size: 0.88rem; }
+    .cant-miss { background: #fff0f3; color: #9f1239; font-weight: 600; }
+    #score-badge { font-size: 1.1rem; font-weight: 700; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-dark px-4 py-3 mb-4 sticky-top">
+  <span class="navbar-brand fw-bold fs-5"><i class="bi bi-journals me-2"></i>RadSigns</span>
+  <div class="d-flex align-items-center gap-3">
+    <input id="searchInput" class="form-control form-control-sm" style="width:260px" placeholder="Search signs, diagnoses...">
+    <button class="btn btn-warning btn-sm fw-semibold" onclick="startQuiz()"><i class="bi bi-question-circle me-1"></i>Quiz Mode</button>
+    <span id="score-badge" class="text-white d-none">Score: <span id="scoreVal">0</span>/<span id="totalVal">0</span></span>
+  </div>
+</nav>
+
+<div class="container-fluid px-4">
+  <div class="row g-4">
+    <!-- Sidebar -->
+    <div class="col-lg-2 col-md-3">
+      <div class="sidebar">
+        <div class="mb-3">
+          <div class="fw-semibold text-muted mb-2" style="font-size:0.78rem;letter-spacing:.06em">MODALITY</div>
+          <div class="d-flex flex-wrap gap-1" id="modalityFilters">
+            <button class="filter-btn active" data-mod="All">All</button>
+            <button class="filter-btn" data-mod="CXR">CXR</button>
+            <button class="filter-btn" data-mod="CT">CT</button>
+            <button class="filter-btn" data-mod="MRI">MRI</button>
+            <button class="filter-btn" data-mod="XR">XR</button>
+            <button class="filter-btn" data-mod="Fluoro">Fluoro</button>
+          </div>
+        </div>
+        <hr>
+        <div class="mb-3">
+          <div class="fw-semibold text-muted mb-2" style="font-size:0.78rem;letter-spacing:.06em">SYSTEM</div>
+          <div class="d-flex flex-wrap gap-1" id="systemFilters">
+            <button class="filter-btn active" data-sys="All">All</button>
+            <button class="filter-btn" data-sys="Thorax">Thorax</button>
+            <button class="filter-btn" data-sys="Abdomen">Abdomen</button>
+            <button class="filter-btn" data-sys="Neuro">Neuro</button>
+            <button class="filter-btn" data-sys="MSK">MSK</button>
+            <button class="filter-btn" data-sys="Cardiac">Cardiac</button>
+            <button class="filter-btn" data-sys="Paediatric">Paeds</button>
+          </div>
+        </div>
+        <hr>
+        <div class="text-center">
+          <div id="countDisplay" class="fw-bold fs-5 text-primary">0</div>
+          <div class="text-muted" style="font-size:0.78rem">signs shown</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards Grid -->
+    <div class="col-lg-10 col-md-9">
+      <div class="row g-3" id="signsGrid"></div>
+      <div id="emptyState" class="empty-state d-none">
+        <i class="bi bi-search fs-1 d-block mb-3"></i>
+        <p class="fs-5">No signs match your filters.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <div>
+          <h4 class="modal-title fw-bold" id="detailName"></h4>
+          <div class="d-flex gap-2 mt-1" id="detailBadges"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-5 text-center">
+            <div class="sign-svg-wrap rounded-3 mb-3" id="detailSvg" style="height:200px"></div>
+          </div>
+          <div class="col-md-7">
+            <div class="mb-3">
+              <div class="fw-semibold text-muted mb-1" style="font-size:0.78rem;letter-spacing:.06em">PATHOLOGY</div>
+              <div id="detailPathology" class="fs-6 fw-semibold text-primary"></div>
+            </div>
+            <div class="mb-3">
+              <div class="fw-semibold text-muted mb-1" style="font-size:0.78rem;letter-spacing:.06em">FINDING</div>
+              <div id="detailFinding" class="text-secondary" style="font-size:0.92rem"></div>
+            </div>
+            <div class="mb-3">
+              <div class="fw-semibold text-muted mb-1" style="font-size:0.78rem;letter-spacing:.06em">MECHANISM</div>
+              <div id="detailMechanism" class="text-secondary" style="font-size:0.92rem"></div>
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <div class="fw-semibold text-muted mb-2" style="font-size:0.78rem;letter-spacing:.06em">DIFFERENTIAL DIAGNOSIS</div>
+          <div id="detailDdx" class="d-flex flex-wrap gap-2"></div>
+        </div>
+        <div class="mb-3">
+          <div class="fw-semibold text-muted mb-1" style="font-size:0.78rem;letter-spacing:.06em">MIMICS</div>
+          <div id="detailMimics" class="text-secondary" style="font-size:0.88rem"></div>
+        </div>
+        <div class="pearl-box" id="detailPearl"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quiz Modal -->
+<div class="modal fade" id="quizModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-question-circle-fill text-warning me-2"></i>Quiz Mode</h5>
+        <div class="ms-auto fw-semibold text-muted" id="quizProgress"></div>
+      </div>
+      <div class="modal-body">
+        <div class="text-center mb-3">
+          <div class="sign-svg-wrap rounded-3 mb-2" id="quizSvg" style="height:200px"></div>
+          <div id="quizHint" class="text-muted" style="font-size:0.85rem"></div>
+        </div>
+        <div id="quizOptions"></div>
+        <div id="quizExplanation" class="d-none mt-3 p-3 rounded-3" style="background:#f8faff"></div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">End Quiz</button>
+        <button class="btn btn-primary btn-sm d-none" id="nextQuizBtn" onclick="nextQuizQuestion()">Next Question <i class="bi bi-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
